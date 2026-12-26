@@ -15,12 +15,12 @@ Proje dört ana katmandan oluşur:
 2. **Model Geliştirme (`notebooks/02_model_gelistirme.ipynb`)**
    - Veri sızıntısını önlemek için train/test bölmesinden önce veri temizliği yapıldı (`30.919 → 30.833` kayıt) ve `%80 / %20` katmanlı (`stratify=y`) bölme uygulandı.
    - `FeatureUnion` ile **Karakter n-gram TF-IDF (`char_wb`, 2–5)** ve **Kelime n-gram TF-IDF (`word`, 1–2)** birleştirildi.
-   - 4 algoritma karşılaştırıldı: `RandomForestClassifier`, `LinearSVC (Calibrated)`, `LogisticRegression`, `MultinomialNB`.
-   - Tüm metriklerde birinci olan **`RandomForestClassifier`** (%99.85 Accuracy, %100.00 Precision, %99.60 Recall, %99.80 F1-Score, 0.99966 ROC-AUC, `FP=0`, `FN=9`) tek bir scikit-learn `Pipeline` olarak `backend/models/best_sqli_model.joblib` dosyasına, tüm metrikler ise `backend/models/metrics.json` dosyasına kaydedildi.
+   - 4 algoritma eğitim seti üzerinde **5-katlı katmanlı çapraz doğrulama (`StratifiedKFold`, n_splits=5)** ile karşılaştırıldı: `RandomForestClassifier`, `LinearSVC (Calibrated)`, `LogisticRegression`, `MultinomialNB`.
+   - 5-katlı CV F1 skorunda birinci olan (**%99.63 ± 0.07**) ve dokunulmamış `%20` test setinde bu başarıyı doğrulayan **`RandomForestClassifier`** (%99.85 Accuracy, %100.00 Precision, %99.60 Recall, %99.80 F1-Score, 0.99966 ROC-AUC, `FP=0`, `FN=9`) tek bir scikit-learn `Pipeline` olarak `backend/models/best_sqli_model.joblib` dosyasına, tüm CV ve test metrikleri ise `backend/models/metrics.json` dosyasına kaydedildi.
 
 3. **Arka Uç Servis (`backend/`)**
    - **FastAPI** tabanlı REST API; başlangıçta ML modelini ve `metrics.json` dosyasını belleğe yükler.
-   - Gerçek zamanlı ön değerlendirme, detaylı tam analiz (konum/açıklamalı şüpheli unsur çıkarımı ve 5 kademeli tehlike seviyesi), **SQLite** (`backend/history.db`) geçmiş yönetimi ve model performans verisi sunar.
+   - Gerçek zamanlı ön değerlendirme, detaylı tam analiz (ML tahmini + kritik SQLi kalıpları için yüksek kesinlikli hibrit savunma katmanı, konum/açıklamalı şüpheli unsur çıkarımı ve 5 kademeli tehlike seviyesi), **SQLite** (`backend/history.db`) geçmiş yönetimi ve model performans verisi sunar.
 
 4. **Web Arayüzü (`frontend/`)**
    - **React + TypeScript + Vite** ile geliştirilmiş koyu siber güvenlik paneli (`recharts`, `lucide-react`).

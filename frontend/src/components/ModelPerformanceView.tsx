@@ -150,8 +150,13 @@ export function ModelPerformanceView() {
 
           {bestMetrics && (
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+              {bestMetrics.cv_f1_mean != null && (
+                <span className="badge badge-guvenli">
+                  CV F1 (5-Kat): %{(bestMetrics.cv_f1_mean * 100).toFixed(2)}
+                </span>
+              )}
               <span className="badge badge-guvenli">
-                F1: %{(bestMetrics.f1_score * 100).toFixed(2)}
+                Test F1: %{(bestMetrics.f1_score * 100).toFixed(2)}
               </span>
               <span className="badge badge-guvenli">
                 Precision: %{(bestMetrics.precision * 100).toFixed(2)} (FP: {bestMetrics.confusion_matrix.fp})
@@ -296,6 +301,7 @@ export function ModelPerformanceView() {
             <thead>
               <tr>
                 <th>Model</th>
+                <th>CV F1 (5-Kat)</th>
                 <th>Accuracy</th>
                 <th>Precision</th>
                 <th>Recall</th>
@@ -321,6 +327,11 @@ export function ModelPerformanceView() {
                         En İyi
                       </span>
                     )}
+                  </td>
+                  <td className="mono" style={{ whiteSpace: "nowrap", fontWeight: 700 }}>
+                    {m.cv_f1_mean != null
+                      ? `%${(m.cv_f1_mean * 100).toFixed(2)}${m.cv_f1_std != null ? ` ±${(m.cv_f1_std * 100).toFixed(2)}` : ""}`
+                      : "—"}
                   </td>
                   <td className="mono">%{(m.accuracy * 100).toFixed(2)}</td>
                   <td className="mono">%{(m.precision * 100).toFixed(2)}</td>

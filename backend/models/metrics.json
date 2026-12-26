@@ -1,6 +1,7 @@
 {
   "best_model": "RandomForestClassifier",
-  "selection_reason": "RandomForestClassifier, 6.167 sorguluk katmanlı test setinde %99.85 doğruluk (Accuracy), %100.00 kesinlik (Precision, FP=0), %99.60 duyarlılık (Recall, yalnızca FN=9 kaçırılan saldırı), %99.80 F1-Score ve 0.99966 ROC-AUC değerleriyle tüm sınıflandırma metriklerinde en yüksek performansı göstermiştir. Karakter (2–5) ve kelime (1–2) n-gram TF-IDF öznitelikleri üzerindeki doğrusal olmayan etkileşimleri yakalayarak meşru SQL sorgularında sıfır yanlış alarm üretmesi ve en az saldırı kaçıran model olması nedeniyle en iyi model olarak seçilmiştir.",
+  "validation_method": "5-Katlı Katmanlı Çapraz Doğrulama (StratifiedKFold, n_splits=5, X_train üzerinde model seçimi; %20 X_test üzerinde nihai doğrulama)",
+  "selection_reason": "RandomForestClassifier, eğitim setinde yürütülen 5-katlı katmanlı çapraz doğrulamada en yüksek ve en kararlı F1 skorunu (%99.63 ± 0.07, CV ROC-AUC: 0.99960) elde ederek en iyi model olarak seçilmiştir; dokunulmamış 6.167 sorguluk test setinde de %99.85 doğruluk, %100.00 kesinlik (FP=0), %99.60 duyarlılık (FN=9) ve %99.80 F1 ile bu üstünlüğü doğrulamıştır. Normal sınıfın %55.9'unda meşru SELECT sorgusu yer aldığı için MultinomialNB bağımsızlık varsayımıyla 349 yanlış alarm üretmekte, doğrusal modeller (LogisticRegression, LinearSVC) ise koşullu operatör birleşimlerinde kısmen hata yapmaktadır; RandomForestClassifier 100 karar ağacı topluluğuyla karakter ve kelime n-gramları arasındaki doğrusal olmayan etkileşimleri doğrudan modelleyerek en yüksek ayırt ediciliğe ulaşmıştır.",
   "model_file": "best_sqli_model.joblib",
   "model_size_mb": 3.22,
   "feature_extraction": {
@@ -46,6 +47,12 @@
     {
       "name": "RandomForestClassifier",
       "is_best": true,
+      "cv_f1_mean": 0.996286,
+      "cv_f1_std": 0.000671,
+      "cv_accuracy_mean": 0.997284,
+      "cv_precision_mean": 0.999444,
+      "cv_recall_mean": 0.993148,
+      "cv_roc_auc_mean": 0.999603,
       "accuracy": 0.998541,
       "precision": 1.0,
       "recall": 0.996023,
@@ -57,12 +64,18 @@
         "fn": 9,
         "tp": 2254
       },
-      "avg_inference_ms": 13.306,
-      "train_time_s": 1.755
+      "avg_inference_ms": 13.11,
+      "train_time_s": 1.795
     },
     {
       "name": "LinearSVC (Calibrated)",
       "is_best": false,
+      "cv_f1_mean": 0.995458,
+      "cv_f1_std": 0.001063,
+      "cv_accuracy_mean": 0.996676,
+      "cv_precision_mean": 0.997669,
+      "cv_recall_mean": 0.993259,
+      "cv_roc_auc_mean": 0.999243,
       "accuracy": 0.997081,
       "precision": 0.996901,
       "recall": 0.995139,
@@ -74,12 +87,18 @@
         "fn": 11,
         "tp": 2252
       },
-      "avg_inference_ms": 1.03,
-      "train_time_s": 1.333
+      "avg_inference_ms": 1.046,
+      "train_time_s": 1.383
     },
     {
       "name": "LogisticRegression",
       "is_best": false,
+      "cv_f1_mean": 0.993784,
+      "cv_f1_std": 0.001124,
+      "cv_accuracy_mean": 0.995459,
+      "cv_precision_mean": 0.997994,
+      "cv_recall_mean": 0.989612,
+      "cv_roc_auc_mean": 0.998827,
       "accuracy": 0.995946,
       "precision": 0.996451,
       "recall": 0.992488,
@@ -91,12 +110,18 @@
         "fn": 17,
         "tp": 2246
       },
-      "avg_inference_ms": 0.472,
-      "train_time_s": 1.248
+      "avg_inference_ms": 0.486,
+      "train_time_s": 1.299
     },
     {
       "name": "MultinomialNB",
       "is_best": false,
+      "cv_f1_mean": 0.924888,
+      "cv_f1_std": 0.004165,
+      "cv_accuracy_mean": 0.940809,
+      "cv_precision_mean": 0.865424,
+      "cv_recall_mean": 0.993149,
+      "cv_roc_auc_mean": 0.998391,
       "accuracy": 0.940814,
       "precision": 0.865562,
       "recall": 0.99293,
@@ -108,8 +133,8 @@
         "fn": 16,
         "tp": 2247
       },
-      "avg_inference_ms": 0.598,
-      "train_time_s": 1.191
+      "avg_inference_ms": 0.625,
+      "train_time_s": 1.225
     }
   ]
 }

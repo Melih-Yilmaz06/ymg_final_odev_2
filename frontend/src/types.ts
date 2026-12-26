@@ -67,6 +67,12 @@ export interface ConfusionMatrix {
 export interface ModelMetricItem {
   name: string;
   is_best: boolean;
+  cv_f1_mean?: number | null;
+  cv_f1_std?: number | null;
+  cv_accuracy_mean?: number | null;
+  cv_precision_mean?: number | null;
+  cv_recall_mean?: number | null;
+  cv_roc_auc_mean?: number | null;
   accuracy: number;
   precision: number;
   recall: number;
@@ -79,6 +85,7 @@ export interface ModelMetricItem {
 
 export interface ModelsResponse {
   best_model: string;
+  validation_method?: string | null;
   selection_reason: string;
   model_file: string;
   model_size_mb: number;

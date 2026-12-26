@@ -83,6 +83,12 @@ class ConfusionMatrixSchema(BaseModel):
 class ModelMetricItem(BaseModel):
     name: str
     is_best: bool
+    cv_f1_mean: Optional[float] = None
+    cv_f1_std: Optional[float] = None
+    cv_accuracy_mean: Optional[float] = None
+    cv_precision_mean: Optional[float] = None
+    cv_recall_mean: Optional[float] = None
+    cv_roc_auc_mean: Optional[float] = None
     accuracy: float
     precision: float
     recall: float
@@ -95,6 +101,7 @@ class ModelMetricItem(BaseModel):
 
 class ModelsResponse(BaseModel):
     best_model: str
+    validation_method: Optional[str] = None
     selection_reason: str
     model_file: str
     model_size_mb: float

@@ -236,8 +236,8 @@ pre,
 .main-content {
   flex: 1;
   min-width: 0;
-  padding: 28px 34px 48px;
-  max-width: 1360px;
+  padding: 28px 30px 48px;
+  max-width: 1440px;
   margin: 0 auto;
   width: 100%;
 }
@@ -733,21 +733,22 @@ pre,
 
 .data-table th {
   text-align: left;
-  padding: 12px 14px;
+  padding: 11px 10px;
   background: var(--bg-card-alt);
   color: var(--text-secondary);
   font-weight: 700;
-  font-size: 0.77rem;
+  font-size: 0.74rem;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
 
 .data-table td {
-  padding: 12px 14px;
+  padding: 11px 10px;
   border-bottom: 1px solid rgba(30, 45, 72, 0.65);
   vertical-align: middle;
+  white-space: nowrap;
 }
 
 .data-table tbody tr:last-child td {
