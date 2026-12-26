@@ -1,0 +1,115 @@
+{
+  "best_model": "RandomForestClassifier",
+  "selection_reason": "RandomForestClassifier, 6.167 sorguluk katmanlı test setinde %99.85 doğruluk (Accuracy), %100.00 kesinlik (Precision, FP=0), %99.60 duyarlılık (Recall, yalnızca FN=9 kaçırılan saldırı), %99.80 F1-Score ve 0.99966 ROC-AUC değerleriyle tüm sınıflandırma metriklerinde en yüksek performansı göstermiştir. Karakter (2–5) ve kelime (1–2) n-gram TF-IDF öznitelikleri üzerindeki doğrusal olmayan etkileşimleri yakalayarak meşru SQL sorgularında sıfır yanlış alarm üretmesi ve en az saldırı kaçıran model olması nedeniyle en iyi model olarak seçilmiştir.",
+  "model_file": "best_sqli_model.joblib",
+  "model_size_mb": 3.22,
+  "feature_extraction": {
+    "method": "FeatureUnion (Karakter n-gram TF-IDF + Kelime n-gram TF-IDF)",
+    "char_tfidf": {
+      "analyzer": "char_wb",
+      "ngram_range": [
+        2,
+        5
+      ],
+      "sublinear_tf": true,
+      "min_df": 3,
+      "max_features": 35000
+    },
+    "word_tfidf": {
+      "analyzer": "word",
+      "ngram_range": [
+        1,
+        2
+      ],
+      "sublinear_tf": true,
+      "min_df": 2,
+      "max_features": 15000
+    }
+  },
+  "dataset_summary": {
+    "source_file": "Modified_SQL_Dataset.csv",
+    "raw_rows": 30919,
+    "removed_whitespace_only": 1,
+    "removed_conflicting_labels": 10,
+    "removed_normalized_duplicates": 75,
+    "cleaned_rows": 30833,
+    "train_rows": 24666,
+    "test_rows": 6167,
+    "test_ratio": 0.2,
+    "random_state": 42,
+    "class_distribution": {
+      "normal": 19521,
+      "sqli": 11312
+    }
+  },
+  "models": [
+    {
+      "name": "RandomForestClassifier",
+      "is_best": true,
+      "accuracy": 0.998541,
+      "precision": 1.0,
+      "recall": 0.996023,
+      "f1_score": 0.998008,
+      "roc_auc": 0.999659,
+      "confusion_matrix": {
+        "tn": 3904,
+        "fp": 0,
+        "fn": 9,
+        "tp": 2254
+      },
+      "avg_inference_ms": 13.306,
+      "train_time_s": 1.755
+    },
+    {
+      "name": "LinearSVC (Calibrated)",
+      "is_best": false,
+      "accuracy": 0.997081,
+      "precision": 0.996901,
+      "recall": 0.995139,
+      "f1_score": 0.996019,
+      "roc_auc": 0.999546,
+      "confusion_matrix": {
+        "tn": 3897,
+        "fp": 7,
+        "fn": 11,
+        "tp": 2252
+      },
+      "avg_inference_ms": 1.03,
+      "train_time_s": 1.333
+    },
+    {
+      "name": "LogisticRegression",
+      "is_best": false,
+      "accuracy": 0.995946,
+      "precision": 0.996451,
+      "recall": 0.992488,
+      "f1_score": 0.994465,
+      "roc_auc": 0.999134,
+      "confusion_matrix": {
+        "tn": 3896,
+        "fp": 8,
+        "fn": 17,
+        "tp": 2246
+      },
+      "avg_inference_ms": 0.472,
+      "train_time_s": 1.248
+    },
+    {
+      "name": "MultinomialNB",
+      "is_best": false,
+      "accuracy": 0.940814,
+      "precision": 0.865562,
+      "recall": 0.99293,
+      "f1_score": 0.924882,
+      "roc_auc": 0.998266,
+      "confusion_matrix": {
+        "tn": 3555,
+        "fp": 349,
+        "fn": 16,
+        "tp": 2247
+      },
+      "avg_inference_ms": 0.598,
+      "train_time_s": 1.191
+    }
+  ]
+}
