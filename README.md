@@ -84,22 +84,39 @@ Proje dört ana katmandan oluşur:
 
 ### 1. Python Sanal Ortamı ve Bağımlılıklar
 Proje kök dizininde:
+
+**macOS / Linux:**
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+*(CMD kullanıyorsanız aktivasyon komutu: `.venv\Scripts\activate.bat`)*
+
 ### 2. Arka Uç Servisi Başlatma (FastAPI)
 Proje kök dizininden:
+
+**macOS / Linux:**
 ```bash
 .venv/bin/uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+**Windows (PowerShell / CMD):**
+```powershell
+.venv\Scripts\uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
 ```
 - API adresi: `http://127.0.0.1:8000`
 - Etkileşimli Swagger dokümantasyonu: `http://127.0.0.1:8000/docs`
 
 ### 3. Ön Yüz Arayüzünü Başlatma (React + Vite)
-Yeni bir terminalde:
+Yeni bir terminalde (macOS / Linux / Windows):
 ```bash
 cd frontend
 npm install

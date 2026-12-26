@@ -124,30 +124,49 @@ CRITICAL_RULE_FLOORS: dict[str, float] = {
 }
 
 
+def _is_standalone_select_union(query: str, suspicious_elements: list[dict[str, Any]]) -> bool:
+    """SELECT ile başlayan standart SQL sorgularında yorum (-- / /*) olmadan kullanılan UNION SELECT'i ayırt eder."""
+    if not re.match(r"^\s*select\b", query, re.IGNORECASE):
+        return False
+    has_comment = any(el["pattern"] == "SQL Satır Yorumu (-- veya #)" for el in suspicious_elements)
+    return not has_comment
+
+
 def apply_hybrid_decision(
+    query: str,
     ml_is_sqli: bool,
     ml_confidence: float,
     ml_risk_score: float,
     suspicious_elements: list[dict[str, Any]],
-) -> tuple[bool, float, float, bool, bool]:
-    """ML tahmini ile yüksek kesinlikli kritik SQLi kurallarını şeffaf biçimde birleştirir."""
+) -> tuple[bool, float, float, str, bool]:
+    """ML tahmini ile yüksek kesinlikli kritik SQLi kurallarını şeffaf biçimde birleştirir.
+
+    Not: `confidence` her zaman gerçek ML modelinin kendi tahminine olan güvenidir;
+    kural tabanı yalnızca nihai risk skorunu ve saldırı kararını etkiler.
+    """
+    ignore_union_alone = _is_standalone_select_union(query, suspicious_elements)
+
     floors = [
         CRITICAL_RULE_FLOORS[el["pattern"]]
         for el in suspicious_elements
         if el["pattern"] in CRITICAL_RULE_FLOORS
+        and not (ignore_union_alone and el["pattern"] == "UNION SELECT")
     ]
     if not floors:
-        return ml_is_sqli, ml_confidence, ml_risk_score, False, False
+        return ml_is_sqli, ml_confidence, ml_risk_score, "model", False
 
     max_floor = max(floors)
     effective_is_sqli = True
     effective_risk = round(max(ml_risk_score, max_floor), 2)
-    rule_overridden = not ml_is_sqli
+
+    if not ml_is_sqli:
+        decision_source = "hibrit_kural"
+    else:
+        decision_source = "model_ve_kural"
+
     rule_boosted = ml_is_sqli and effective_risk > ml_risk_score
-    effective_confidence = (
-        effective_risk if (rule_overridden or effective_risk > ml_confidence) else ml_confidence
-    )
-    return effective_is_sqli, effective_confidence, effective_risk, rule_overridden, rule_boosted
+    # Model güven düzeyi (ml_confidence) asla kural sabitiyle ezilmez
+    return effective_is_sqli, ml_confidence, effective_risk, decision_source, rule_boosted
 
 
 def extract_suspicious_elements(query: str) -> list[dict[str, Any]]:
@@ -181,13 +200,20 @@ def extract_suspicious_elements(query: str) -> list[dict[str, Any]]:
 
 
 def determine_danger_level(
+    query: str,
     is_sqli: bool,
     risk_score: float,
     suspicious_elements: list[dict[str, Any]],
 ) -> str:
     """Model risk skoru ve tespit edilen şüpheli unsurlara göre tehlike ciddiyetini belirler."""
-    has_critical = any(el["severity"] == "Kritik" for el in suspicious_elements)
-    has_high = any(el["severity"] in ("Yüksek", "Kritik") for el in suspicious_elements)
+    ignore_union_alone = _is_standalone_select_union(query, suspicious_elements)
+    effective_elements = [
+        el
+        for el in suspicious_elements
+        if not (ignore_union_alone and el["pattern"] == "UNION SELECT")
+    ]
+    has_critical = any(el["severity"] == "Kritik" for el in effective_elements)
+    has_high = any(el["severity"] in ("Yüksek", "Kritik") for el in effective_elements)
 
     if is_sqli:
         if risk_score >= 85.0 or (risk_score >= 70.0 and has_critical):
@@ -196,7 +222,7 @@ def determine_danger_level(
             return "Yüksek"
         return "Orta"
 
-    # Model Güvenli dedi ancak sınırda olasılık veya yüksek riskli kalıp varsa Düşük uyarı ver
+    # Model Güvenli dedi ancak sınırda olasılık veya kritik kalıp varsa Düşük uyarı ver
     if risk_score >= 25.0 or has_critical:
         return "Düşük"
     return "Güvenli"
@@ -247,23 +273,24 @@ class SQLiAnalyzer:
         """Tam analiz: ML tahmini + kritik kural hibrit güvencesi + şüpheli unsur çıkarımı."""
         t0 = time.perf_counter()
         ml_is_sqli, sqli_prob, ml_confidence, ml_risk_score = self._predict_raw(query)
+        ml_label = "SQLi" if ml_is_sqli else "Güvenli"
         suspicious_elements = extract_suspicious_elements(query)
-        is_sqli, confidence, risk_score, rule_overridden, rule_boosted = apply_hybrid_decision(
-            ml_is_sqli, ml_confidence, ml_risk_score, suspicious_elements
+        is_sqli, confidence, risk_score, decision_source, rule_boosted = apply_hybrid_decision(
+            query, ml_is_sqli, ml_confidence, ml_risk_score, suspicious_elements
         )
-        danger_level = determine_danger_level(is_sqli, risk_score, suspicious_elements)
+        danger_level = determine_danger_level(query, is_sqli, risk_score, suspicious_elements)
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         label = "SQLi" if is_sqli else "Güvenli"
         if is_sqli:
-            if rule_overridden:
+            if decision_source == "hibrit_kural":
                 summary_message = (
-                    f"Hibrit tespit (Kritik Kural Koruması): ML olasılığı %{ml_risk_score:.1f} "
-                    f"olmasına rağmen kritik SQLi kalıbı yakalandı ({len(suspicious_elements)} şüpheli unsur)."
+                    f"Kritik kural korumasıyla SQLi tespit edildi (Model ham tahmini: Güvenli, "
+                    f"SQLi olasılığı %{ml_risk_score:.1f}; {len(suspicious_elements)} şüpheli unsur)."
                 )
             elif rule_boosted:
                 summary_message = (
-                    f"SQL Injection saldırısı tespit edildi (ML: %{ml_risk_score:.1f}, "
+                    f"SQL Injection saldırısı tespit edildi (Model tahmini: SQLi %{ml_risk_score:.1f}, "
                     f"Hibrit Risk: %{risk_score:.1f}, {len(suspicious_elements)} şüpheli unsur)."
                 )
             elif suspicious_elements:
@@ -278,17 +305,19 @@ class SQLiAnalyzer:
         else:
             if danger_level == "Düşük":
                 summary_message = (
-                    f"Sorgu güvenli sınıflandırıldı (%{confidence:.1f} güven), ancak dikkat gerektiren kalıplar içeriyor."
+                    f"Sorgu güvenli sınıflandırıldı (%{confidence:.1f} model güveni), ancak dikkat gerektiren kalıplar içeriyor."
                 )
             else:
                 summary_message = (
-                    f"Sorgu güvenli görünüyor (%{confidence:.1f} güven, SQLi riski %{risk_score:.1f})."
+                    f"Sorgu güvenli görünüyor (%{confidence:.1f} model güveni, SQLi riski %{risk_score:.1f})."
                 )
 
         return {
             "query": query,
             "is_sqli": is_sqli,
             "label": label,
+            "ml_label": ml_label,
+            "decision_source": decision_source,
             "confidence": confidence,
             "sqli_probability": sqli_prob,
             "risk_score": risk_score,
@@ -307,6 +336,8 @@ class SQLiAnalyzer:
                 "query": query,
                 "is_sqli": False,
                 "label": "Güvenli",
+                "ml_label": "Güvenli",
+                "decision_source": "model",
                 "confidence": 100.0,
                 "sqli_probability": 0.0,
                 "risk_score": 0.0,
@@ -318,11 +349,12 @@ class SQLiAnalyzer:
             }
 
         ml_is_sqli, sqli_prob, ml_confidence, ml_risk_score = self._predict_raw(query)
+        ml_label = "SQLi" if ml_is_sqli else "Güvenli"
         suspicious_elements = extract_suspicious_elements(query)
-        is_sqli, confidence, risk_score, rule_overridden, _ = apply_hybrid_decision(
-            ml_is_sqli, ml_confidence, ml_risk_score, suspicious_elements
+        is_sqli, confidence, risk_score, decision_source, _ = apply_hybrid_decision(
+            query, ml_is_sqli, ml_confidence, ml_risk_score, suspicious_elements
         )
-        danger_level = determine_danger_level(is_sqli, risk_score, suspicious_elements)
+        danger_level = determine_danger_level(query, is_sqli, risk_score, suspicious_elements)
         matched_patterns = list(dict.fromkeys(el["pattern"] for el in suspicious_elements))
         risk_flag = is_sqli or danger_level != "Güvenli"
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -330,8 +362,13 @@ class SQLiAnalyzer:
         if is_sqli:
             if matched_patterns:
                 top_patterns = ", ".join(matched_patterns[:2])
-                prefix = "Hibrit Uyarı (Kritik Kural)" if rule_overridden else "Uyarı"
-                warning_message = f"{prefix}: Olası SQLi tespit edildi ({top_patterns}) — Risk %{risk_score:.1f}."
+                if decision_source == "hibrit_kural":
+                    warning_message = (
+                        f"Kritik Kural Uyarısı: SQLi tespit edildi ({top_patterns}) — "
+                        f"Model SQLi olasılığı %{ml_risk_score:.1f}, Hibrit Risk %{risk_score:.1f}."
+                    )
+                else:
+                    warning_message = f"Uyarı: Olası SQLi tespit edildi ({top_patterns}) — Risk %{risk_score:.1f}."
             else:
                 warning_message = f"Uyarı: Olası SQLi yapısı algılandı — Risk %{risk_score:.1f}."
         elif risk_flag:
@@ -343,6 +380,8 @@ class SQLiAnalyzer:
             "query": query,
             "is_sqli": is_sqli,
             "label": "SQLi" if is_sqli else "Güvenli",
+            "ml_label": ml_label,
+            "decision_source": decision_source,
             "confidence": confidence,
             "sqli_probability": sqli_prob,
             "risk_score": risk_score,

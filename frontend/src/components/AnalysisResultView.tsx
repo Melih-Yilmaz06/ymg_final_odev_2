@@ -296,26 +296,46 @@ export function AnalysisResultView({
       {/* Güven, Risk ve Ciddiyet Kartları */}
       <div className="metrics-grid">
         <div className="stat-card">
-          <div className="stat-label">Model Güven Düzeyi</div>
+          <div className="stat-label">Model Güven Düzeyi (Gerçek ML)</div>
           <div className="stat-value">%{result.confidence.toFixed(2)}</div>
           <div className="progress-track">
             <div
               className="progress-fill"
               style={{
                 width: `${Math.min(100, Math.max(0, result.confidence))}%`,
-                background: result.is_sqli
-                  ? "linear-gradient(90deg, #f97316, #ef4444)"
-                  : "linear-gradient(90deg, #0ea5e9, #10b981)",
+                background:
+                  (result.ml_label ?? result.label) === "SQLi"
+                    ? "linear-gradient(90deg, #f97316, #ef4444)"
+                    : "linear-gradient(90deg, #0ea5e9, #10b981)",
               }}
             />
           </div>
-          <div style={{ fontSize: "0.78rem", color: "#94a3b8", marginTop: "8px" }}>
-            Tahmin edilen sınıf: <strong>{result.label}</strong>
+          <div style={{ fontSize: "0.78rem", color: "#94a3b8", marginTop: "8px", lineHeight: 1.45 }}>
+            Model ham tahmini: <strong>{result.ml_label ?? result.label}</strong>{" "}
+            <span className="mono">(SQLi: %{(result.sqli_probability * 100).toFixed(1)})</span>
+            {result.decision_source === "hibrit_kural" && (
+              <div style={{ marginTop: "6px" }}>
+                <span className="badge badge-orta" style={{ fontSize: "0.72rem" }}>
+                  Nihai Karar: Kritik Kural Koruması
+                </span>
+              </div>
+            )}
+            {result.decision_source === "model_ve_kural" && (
+              <div style={{ marginTop: "6px" }}>
+                <span className="badge badge-dusuk" style={{ fontSize: "0.72rem" }}>
+                  Karar: ML + Kritik Kural Onayı
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
         <div className="stat-card">
-          <div className="stat-label">SQLi Risk Olasılığı</div>
+          <div className="stat-label">
+            {result.decision_source === "hibrit_kural" || result.decision_source === "model_ve_kural"
+              ? "Nihai Hibrit Risk Skoru"
+              : "SQLi Risk Olasılığı"}
+          </div>
           <div
             className="stat-value"
             style={{ color: result.risk_score >= 50 ? "#f87171" : "#34d399" }}
@@ -337,7 +357,8 @@ export function AnalysisResultView({
             />
           </div>
           <div style={{ fontSize: "0.78rem", color: "#94a3b8", marginTop: "8px" }}>
-            Ham olasılık: <span className="mono">{result.sqli_probability.toFixed(4)}</span>
+            Ham ML SQLi olasılığı:{" "}
+            <span className="mono">{result.sqli_probability.toFixed(4)}</span>
           </div>
         </div>
 

@@ -13,11 +13,15 @@ export interface SuspiciousElement {
   description: string;
 }
 
+export type DecisionSource = "model" | "hibrit_kural" | "model_ve_kural";
+
 export interface AnalyzeResponse {
   id: number;
   query: string;
   is_sqli: boolean;
   label: "SQLi" | "Güvenli";
+  ml_label?: "SQLi" | "Güvenli";
+  decision_source?: DecisionSource;
   confidence: number;
   sqli_probability: number;
   risk_score: number;
@@ -33,6 +37,8 @@ export interface QuickCheckResponse {
   query: string;
   is_sqli: boolean;
   label: "SQLi" | "Güvenli";
+  ml_label?: "SQLi" | "Güvenli";
+  decision_source?: DecisionSource;
   confidence: number;
   sqli_probability: number;
   risk_score: number;

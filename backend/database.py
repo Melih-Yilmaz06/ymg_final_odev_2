@@ -23,6 +23,8 @@ def init_db(db_path: Path = DB_PATH) -> None:
                 query TEXT NOT NULL,
                 is_sqli INTEGER NOT NULL,
                 label TEXT NOT NULL,
+                ml_label TEXT NOT NULL DEFAULT 'Güvenli',
+                decision_source TEXT NOT NULL DEFAULT 'model',
                 confidence REAL NOT NULL,
                 sqli_probability REAL NOT NULL,
                 risk_score REAL NOT NULL,
@@ -35,6 +37,16 @@ def init_db(db_path: Path = DB_PATH) -> None:
             )
             """
         )
+        # Mevcut veritabanları için geriye dönük sütun migrasyonu
+        existing_cols = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(analysis_history)").fetchall()
+        }
+        if "ml_label" not in existing_cols:
+            conn.execute("ALTER TABLE analysis_history ADD COLUMN ml_label TEXT NOT NULL DEFAULT 'Güvenli'")
+        if "decision_source" not in existing_cols:
+            conn.execute("ALTER TABLE analysis_history ADD COLUMN decision_source TEXT NOT NULL DEFAULT 'model'")
+
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_history_is_sqli ON analysis_history (is_sqli)"
         )
@@ -45,11 +57,14 @@ def init_db(db_path: Path = DB_PATH) -> None:
 
 
 def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
+    keys = row.keys()
     return {
         "id": int(row["id"]),
         "query": row["query"],
         "is_sqli": bool(row["is_sqli"]),
         "label": row["label"],
+        "ml_label": row["ml_label"] if "ml_label" in keys else row["label"],
+        "decision_source": row["decision_source"] if "decision_source" in keys else "model",
         "confidence": float(row["confidence"]),
         "sqli_probability": float(row["sqli_probability"]),
         "risk_score": float(row["risk_score"]),
@@ -70,16 +85,19 @@ def insert_history(record: dict[str, Any], db_path: Path = DB_PATH) -> dict[str,
         cursor = conn.execute(
             """
             INSERT INTO analysis_history (
-                query, is_sqli, label, confidence, sqli_probability, risk_score,
+                query, is_sqli, label, ml_label, decision_source,
+                confidence, sqli_probability, risk_score,
                 danger_level, summary_message, suspicious_elements,
                 processing_time_ms, model_name, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 record["query"],
                 1 if record["is_sqli"] else 0,
                 record["label"],
+                record.get("ml_label", record["label"]),
+                record.get("decision_source", "model"),
                 float(record["confidence"]),
                 float(record["sqli_probability"]),
                 float(record["risk_score"]),

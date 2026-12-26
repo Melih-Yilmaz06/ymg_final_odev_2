@@ -34,9 +34,11 @@ class AnalyzeResponse(BaseModel):
     query: str
     is_sqli: bool
     label: Literal["SQLi", "Güvenli"]
-    confidence: float = Field(..., ge=0.0, le=100.0, description="Modelin tahmine güven yüzdesi (0-100).")
+    ml_label: Literal["SQLi", "Güvenli"] = "Güvenli"
+    decision_source: Literal["model", "hibrit_kural", "model_ve_kural"] = "model"
+    confidence: float = Field(..., ge=0.0, le=100.0, description="ML modelinin ham tahmin güven yüzdesi (0-100).")
     sqli_probability: float = Field(..., ge=0.0, le=1.0, description="Ham SQLi olasılığı (0-1).")
-    risk_score: float = Field(..., ge=0.0, le=100.0, description="Yüzdelik SQLi risk skoru (0-100).")
+    risk_score: float = Field(..., ge=0.0, le=100.0, description="Yüzdelik nihai SQLi risk skoru (0-100).")
     danger_level: Literal["Güvenli", "Düşük", "Orta", "Yüksek", "Kritik"]
     summary_message: str
     suspicious_elements: list[SuspiciousElement] = Field(default_factory=list)
@@ -49,6 +51,8 @@ class QuickCheckResponse(BaseModel):
     query: str
     is_sqli: bool
     label: Literal["SQLi", "Güvenli"]
+    ml_label: Literal["SQLi", "Güvenli"] = "Güvenli"
+    decision_source: Literal["model", "hibrit_kural", "model_ve_kural"] = "model"
     confidence: float = Field(..., ge=0.0, le=100.0)
     sqli_probability: float = Field(..., ge=0.0, le=1.0)
     risk_score: float = Field(..., ge=0.0, le=100.0)
